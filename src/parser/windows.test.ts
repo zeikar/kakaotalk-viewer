@@ -137,4 +137,95 @@ unexpected line`);
       messages: [],
     });
   });
+
+  test.each([
+    "지민님이 들어왔습니다.",
+    "지민님이 나갔습니다.",
+    "수아님이 지민님을 초대했습니다.",
+    "지민님을 내보냈습니다.",
+    "지민님이 들어왔습니다.운영정책을 위반한 메시지로 신고 접수 시 이용이 제한될 수 있습니다.",
+    "수아님을 초대하였습니다.",
+    "채팅방 관리자가 메시지를 가렸습니다.",
+    "관리자가 메시지를 가렸습니다.",
+    "메시지가 삭제되었습니다.",
+    "지민 joined this chatroom.",
+    "지민 left this chatroom.",
+    "지민 has been removed from this chatroom.",
+  ])("parses %s as a notification", (notice) => {
+    const chat = parseWindows(`테스트방 님과 카카오톡 대화
+저장한 날짜 : 2022-01-11 16:40:00
+
+--------------- 2022년 1월 10일 월요일 ---------------
+[수아] [오후 8:36] ㅎㅇ
+${notice}
+[나] [오후 8:40] 반가워`);
+
+    expect(chat?.messages.slice(1)).toEqual([
+      {
+        kind: "plain",
+        username: "수아",
+        date: "2022-01-10",
+        time: "20:36",
+        text: "ㅎㅇ",
+      },
+      { kind: "notification", date: "2022-01-10", text: notice },
+      {
+        kind: "plain",
+        username: "나",
+        date: "2022-01-10",
+        time: "20:40",
+        text: "반가워",
+      },
+    ]);
+  });
+
+  test("keeps pasted chat text and bracketed names apart", () => {
+    const chat = parseWindows(`테스트방 님과 카카오톡 대화
+저장한 날짜 : 2022-01-11 16:40:00
+
+--------------- 2022년 1월 10일 월요일 ---------------
+[나] [오후 8:40] [수아] [오후 8:36] ㅎㅇ
+[[회사] 지민] [오후 8:41] 반가워
+
+`);
+
+    expect(chat?.users).toEqual(["[회사] 지민", "나"]);
+    expect(chat?.messages[1]).toMatchObject({
+      username: "나",
+      time: "20:40",
+      text: "[수아] [오후 8:36] ㅎㅇ",
+    });
+    expect(chat?.messages[2]).toMatchObject({ text: "반가워" });
+  });
+
+  test("parses English exports with AM/PM after the time", () => {
+    const chat = parseWindows(`테스트방 with KakaoTalk Chats
+Date Saved : 2015-08-03 00:47:14
+
+--------------- Saturday, August 1, 2015 ---------------
+[수아] [2:37 PM] ㅎㅇ
+[나] [12:05 AM] 반가워`);
+
+    expect(chat?.roomName).toBe("테스트방");
+    expect(chat?.messages).toMatchObject([
+      { kind: "date-header", date: "2015-08-01" },
+      { username: "수아", time: "14:37", text: "ㅎㅇ" },
+      { username: "나", time: "00:05", text: "반가워" },
+    ]);
+  });
+
+  test("keeps text that follows a line worded like a notice", () => {
+    const chat = parseWindows(`테스트방 님과 카카오톡 대화
+저장한 날짜 : 2022-01-11 16:40:00
+
+--------------- 2022년 1월 10일 월요일 ---------------
+[수아] [오후 8:36] 소식
+지민님이 들어왔습니다.
+다들 인사해요`);
+
+    expect(chat?.messages[2]).toMatchObject({
+      kind: "notification",
+      text: "지민님이 들어왔습니다.\n다들 인사해요",
+    });
+  });
 });

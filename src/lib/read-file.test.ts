@@ -1,46 +1,37 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { readFile } from "./read-file";
 
-class FileReaderMock {
-  static error: Error | null = null;
-  static result = "";
-
-  error: Error | null = null;
-  onerror: (() => void) | null = null;
-  onload: (() => void) | null = null;
-  result: string | null = null;
-
-  readAsText() {
-    this.error = FileReaderMock.error;
-    this.result = FileReaderMock.result;
-
-    if (this.error) {
-      this.onerror?.();
-    } else {
-      this.onload?.();
-    }
-  }
-}
+const fileOf = (...bytes: number[]) =>
+  new File([new Uint8Array(bytes)], "test.txt");
 
 describe("readFile", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    FileReaderMock.error = null;
-    FileReaderMock.result = "";
+  test("reads UTF-8 and drops its BOM", async () => {
+    await expect(readFile(new File(["\uFEFFㅎㅇ"], "test.txt"))).resolves.toBe(
+      "ㅎㅇ"
+    );
   });
 
-  test("resolves text loaded by FileReader", async () => {
-    FileReaderMock.result = "hello";
-    vi.stubGlobal("FileReader", FileReaderMock);
-
-    await expect(readFile(new File([], "test.txt"))).resolves.toBe("hello");
+  test("reads UTF-16 by its BOM", async () => {
+    await expect(readFile(fileOf(0xff, 0xfe, 0x98, 0xb0))).resolves.toBe("나");
+    await expect(readFile(fileOf(0xfe, 0xff, 0xb0, 0x98))).resolves.toBe("나");
   });
 
-  test("rejects FileReader errors", async () => {
+  test("reads CP949", async () => {
+    await expect(readFile(fileOf(0xb3, 0xaa))).resolves.toBe("나");
+  });
+
+  test("keeps the readable part when no encoding fits", async () => {
+    await expect(readFile(fileOf(0x61, 0xff, 0x62))).resolves.toBe("a\uFFFDb");
+  });
+
+  test("reads an empty file", async () => {
+    await expect(readFile(fileOf())).resolves.toBe("");
+  });
+
+  test("rejects when the file can't be read", async () => {
     const error = new Error("read failed");
-    FileReaderMock.error = error;
-    vi.stubGlobal("FileReader", FileReaderMock);
-
-    await expect(readFile(new File([], "test.txt"))).rejects.toBe(error);
+    const file = fileOf();
+    file.arrayBuffer = () => Promise.reject(error);
+    await expect(readFile(file)).rejects.toBe(error);
   });
 });

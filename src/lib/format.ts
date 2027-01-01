@@ -42,17 +42,15 @@ export function getCurrentTime(): string {
   return `${hour}:${minute}`;
 }
 
-// "4:38" + "오후" => "16:38"
-export function convert12TimeTo24Time(time: string, ampm: string): string {
+// "4:38" + "오후" or "PM" => "16:38". Without a marker the time is already 24-hour.
+export function convert12TimeTo24Time(time: string, ampm?: string): string {
   const [hourStr, minute] = time.split(":");
-  const hour = parseInt(hourStr, 10);
+  let hour = parseInt(hourStr, 10);
 
-  let convertedHour = hour;
-  if (ampm === "오전") {
-    if (hour === 12) convertedHour = 0;
-  } else {
-    if (hour !== 12) convertedHour += 12;
+  if (ampm) {
+    const isMorning = ampm === "오전" || ampm.toUpperCase() === "AM";
+    hour = (hour % 12) + (isMorning ? 0 : 12);
   }
 
-  return `${convertedHour.toString().padStart(2, "0")}:${minute}`;
+  return `${hour.toString().padStart(2, "0")}:${minute}`;
 }

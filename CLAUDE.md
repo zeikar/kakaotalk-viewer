@@ -23,6 +23,12 @@
 
 [src/types.ts](src/types.ts)의 `Message` 유니온 3종: `plain`, `notification`, `select`. 파서(`src/parser/`)와 렌더러(`src/components/`) 양쪽에서 모든 kind 를 다뤄야 함.
 
+## Export formats
+
+Android 와 iOS 는 [src/parser/mobile.ts](src/parser/mobile.ts) 하나로 파싱함. 앱 버전/OS/언어마다 타임스탬프 모양만 다르므로 새 형식은 `TIMESTAMPS` 에 한 줄 추가하고 `mobile.test.ts` 의 변형 표에 케이스를 넣을 것. Windows/macOS 는 시스템 알림에 표시가 없어 문구로만 구분하므로 새 알림 문구는 [src/parser/notice.ts](src/parser/notice.ts) 에 추가.
+
+형식을 확인할 공개 샘플: [kakaoship log_samples](https://github.com/suziewithz/kakaoship/tree/master/analyzer/log_samples) (같은 방을 4개 플랫폼, 한/영으로 내보낸 2015년 파일), [kakaotalk-stats 파서 테스트](https://github.com/leesj-dev/kakaotalk-stats/blob/879db9d223564f201a93b31268ee1af455b4f18c/tests/parser.test.ts) (최근 형식). 실명이 들어 있으니 형식만 참고하고 내용은 옮기지 말 것.
+
 ## Analytics stops when a chat is opened
 
 GA4([index.html](index.html))는 `zeikar.dev` 에서만 로드되고, 파일을 고르는 순간 [src/app.tsx](src/app.tsx)의 `handleFile` 이 `ga-disable-<측정 ID>` 플래그로 끔. GA 의 자동 이탈 클릭 이벤트가 대화 속 링크 주소를 전송하기 때문. README 에도 그렇게 약속하므로 파일을 연 뒤에 보내는 이벤트는 추가하지 말 것. 측정 ID 는 `index.html`, `app.tsx`, `vite-env.d.ts` 세 곳에서 같아야 함.

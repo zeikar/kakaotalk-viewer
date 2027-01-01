@@ -81,4 +81,13 @@ describe("convert12TimeTo24Time", () => {
   test("keeps 12 PM as noon", () => {
     expect(convert12TimeTo24Time("12:05", "오후")).toBe("12:05");
   });
+
+  test("converts AM and PM in either case", () => {
+    expect(convert12TimeTo24Time("12:05", "am")).toBe("00:05");
+    expect(convert12TimeTo24Time("4:38", "PM")).toBe("16:38");
+  });
+
+  test("zero-pads times that are already 24-hour", () => {
+    expect(convert12TimeTo24Time("9:05")).toBe("09:05");
+  });
 });

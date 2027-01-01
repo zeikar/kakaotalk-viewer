@@ -1,23 +1,19 @@
 import type { Chat } from "../types";
-import { parseAndroid } from "./android";
-import { isIosExport, parseIos } from "./ios";
 import { parseMac } from "./mac";
+import { parseMobile } from "./mobile";
 import { parseWindows } from "./windows";
 
 export function parseKakaoTalkText(text: string): Chat | null {
-  const lines = text.split(/\r?\n/, 4);
+  const lines = text.split(/\r?\n/, 6);
 
   if (lines[0]?.includes("Date,User,Message")) {
     return parseMac(text);
   }
 
-  if (lines[3]?.startsWith("---------------")) {
+  // Usually the fourth line, but the blank lines above it vary.
+  if (lines.some((line) => /^-{15} .+ -{15}$/.test(line))) {
     return parseWindows(text);
   }
 
-  if (isIosExport(text)) {
-    return parseIos(text);
-  }
-
-  return parseAndroid(text);
+  return parseMobile(text);
 }

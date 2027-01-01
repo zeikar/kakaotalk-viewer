@@ -141,17 +141,66 @@ describe("parseMac", () => {
     expect(chat?.roomName).toBe("단체방");
   });
 
-  test("stops parsing malformed CSV rows", () => {
-    expect(parseMac(`Date,User,Message
-2021-12-29 20:36:00,테스트,"ㅎㅇ"`)).toBeNull();
+  test("keeps lines that are not rows with the message before them", () => {
+    const chat = parseMac(`Date,User,Message
+2021-12-29 20:36:00,"테스트","ㅎㅇ"
+garbage
+not a date,"나","행이 아닌 줄"
+2021-12-29 20:36:30
+2021-12-29 20:36:40,"나"
+2021-12-29 20:37:00,나,반가워, 진짜로
+2021-12-29 20:38:00,"수아","끝이 잘린 메시지`);
 
-    expect(parseMac(`Date,User,Message
-2021-12-29 20:36:00,"테스트","ㅎㅇ`)).toBeNull();
+    expect(chat?.messages.slice(1)).toMatchObject([
+      {
+        username: "테스트",
+        time: "20:36",
+        text: 'ㅎㅇ\ngarbage\nnot a date,"나","행이 아닌 줄"\n2021-12-29 20:36:30\n2021-12-29 20:36:40,"나"',
+      },
+      { username: "나", time: "20:37", text: "반가워, 진짜로" },
+      { username: "수아", time: "20:38", text: "끝이 잘린 메시지" },
+    ]);
+  });
 
-    expect(parseMac(`Date,User,Message
-2021-12-29 20:36:00,"테스트""ㅎㅇ"`)).toBeNull();
+  test("parses files saved again without quotes or seconds", () => {
+    const chat = parseMac(`\uFEFFDate,User,Message\r
+2021-12-29 9:36,수아,ㅎㅇ\r
+2021.12.29 9:37,수아,"반가워"\r
+,,The message has been deleted.\r
+`);
 
-    expect(parseMac(`Date,User,Message
-2021-12-29 20:36:00`)).toBeNull();
+    expect(chat?.messages.slice(1)).toMatchObject([
+      { username: "수아", time: "09:36", text: "ㅎㅇ" },
+      { username: "수아", time: "09:37", text: "반가워" },
+      { kind: "notification", text: "The message has been deleted." },
+    ]);
+  });
+
+  test("parses Korean join and invite notices as notifications", () => {
+    const chat = parseMac(`Date,User,Message
+2021-12-29 20:36:00,"수아","수아님이 들어왔습니다.
+운영정책을 위반한 메시지로 신고 접수 시 이용이 제한될 수 있습니다."
+2021-12-29 20:37:00,"수아","수아님이 지민님을 초대했습니다."
+2021-12-29 20:38:00,"","수아 invited 지민."`);
+
+    expect(chat?.messages.slice(1).map((m) => m.kind)).toEqual([
+      "notification",
+      "notification",
+      "notification",
+    ]);
+  });
+
+  test.each(["Yesterday I invited Bob.", "수아 invited 지민"])(
+    "keeps the typed sentence %s as a message",
+    (text) => {
+      const chat = parseMac(`Date,User,Message
+2021-12-29 20:36:00,"수아","${text}"`);
+
+      expect(chat?.messages[1]).toMatchObject({ kind: "plain", text });
+    }
+  );
+
+  test("returns null when no line is a row", () => {
+    expect(parseMac("Date,User,Message\ngarbage")).toBeNull();
   });
 });
