@@ -70,6 +70,8 @@ export function App() {
     virtuosoRef.current?.scrollToIndex({ index, align: "center" });
   }, []);
 
+  const getVisibleIndex = useCallback(() => visibleStartRef.current, []);
+
   const {
     searchOpen,
     searchQuery,
@@ -88,6 +90,7 @@ export function App() {
   } = useSearchNavigation({
     messages: chat.messages,
     scrollToIndex: scrollToMessage,
+    getVisibleIndex,
   });
 
   const dateIndex = useMemo(
@@ -270,7 +273,7 @@ export function App() {
         console.error(err);
       }
 
-      if (!parsed || parsed.messages.length === 0) {
+      if (!parsed || parsed.users.length === 0) {
         appendSystemMessage("파일 읽기 실패: 지원하지 않는 파일 형식입니다.");
         return;
       }

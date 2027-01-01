@@ -36,7 +36,7 @@ describe("useSearchNavigation", () => {
   test("searches text, scrolls to matches, and wraps prev/next", () => {
     const scrollToIndex = vi.fn();
     const { result } = renderHook(() =>
-      useSearchNavigation({ messages, scrollToIndex })
+      useSearchNavigation({ messages, scrollToIndex, getVisibleIndex: () => 0 })
     );
 
     act(() => result.current.setSearchQuery("ㅎㅇ"));
@@ -56,7 +56,7 @@ describe("useSearchNavigation", () => {
   test("selectUser opens search and starts at the first user match", () => {
     const scrollToIndex = vi.fn();
     const { result } = renderHook(() =>
-      useSearchNavigation({ messages, scrollToIndex })
+      useSearchNavigation({ messages, scrollToIndex, getVisibleIndex: () => 0 })
     );
 
     act(() => result.current.selectUser("수아"));
@@ -71,7 +71,7 @@ describe("useSearchNavigation", () => {
   test("selectUserFromMessage starts near the clicked message index", () => {
     const scrollToIndex = vi.fn();
     const { result } = renderHook(() =>
-      useSearchNavigation({ messages, scrollToIndex })
+      useSearchNavigation({ messages, scrollToIndex, getVisibleIndex: () => 0 })
     );
 
     act(() => result.current.selectUserFromMessage("수아", 3));
@@ -86,7 +86,7 @@ describe("useSearchNavigation", () => {
   test("selectUserFromMessage respects the current query", () => {
     const scrollToIndex = vi.fn();
     const { result } = renderHook(() =>
-      useSearchNavigation({ messages, scrollToIndex })
+      useSearchNavigation({ messages, scrollToIndex, getVisibleIndex: () => 0 })
     );
 
     act(() => result.current.setSearchQuery("반가워"));
@@ -101,7 +101,7 @@ describe("useSearchNavigation", () => {
   test("closeSearch clears query, user filter, and match index", () => {
     const scrollToIndex = vi.fn();
     const { result } = renderHook(() =>
-      useSearchNavigation({ messages, scrollToIndex })
+      useSearchNavigation({ messages, scrollToIndex, getVisibleIndex: () => 0 })
     );
 
     act(() => result.current.selectUser("수아"));
@@ -113,5 +113,78 @@ describe("useSearchNavigation", () => {
     expect(result.current.userFilter).toBeNull();
     expect(result.current.currentMatchIdx).toBe(0);
     expect(result.current.matches).toEqual([]);
+  });
+
+  test("starts at the match nearest to what is on screen", () => {
+    const scrollToIndex = vi.fn();
+    const { result } = renderHook(() =>
+      useSearchNavigation({ messages, scrollToIndex, getVisibleIndex: () => 3 })
+    );
+
+    act(() => result.current.setSearchQuery("ㅎㅇ"));
+    expect(result.current.currentMatchIdx).toBe(1);
+    expect(scrollToIndex.mock.calls).toEqual([[2]]);
+
+    act(() => result.current.selectUser("수아"));
+    act(() => result.current.setSearchQuery(""));
+    expect(result.current.currentMatchIdx).toBe(1);
+    expect(scrollToIndex).toHaveBeenLastCalledWith(3);
+  });
+
+  test("keeps the position valid when a query follows two picks of one user", () => {
+    const scrollToIndex = vi.fn();
+    const { result } = renderHook(() =>
+      useSearchNavigation({ messages, scrollToIndex, getVisibleIndex: () => 0 })
+    );
+
+    act(() => result.current.selectUserFromMessage("수아", 1));
+    act(() => result.current.selectUserFromMessage("수아", 3));
+    expect(result.current.currentMatchIdx).toBe(1);
+
+    act(() => result.current.setSearchQuery("반가워"));
+    expect(result.current.matches).toEqual([1]);
+    expect(result.current.currentMatchIdx).toBe(0);
+    expect(scrollToIndex).toHaveBeenLastCalledWith(1);
+  });
+
+  test("scrolls once when the query changes after moving to another match", () => {
+    const scrollToIndex = vi.fn();
+    const { result } = renderHook(() =>
+      useSearchNavigation({ messages, scrollToIndex, getVisibleIndex: () => 0 })
+    );
+
+    act(() => result.current.setSearchQuery("ㅎㅇ"));
+    act(() => result.current.handleNext());
+    scrollToIndex.mockClear();
+    act(() => result.current.setSearchQuery("다"));
+
+    expect(result.current.matches).toEqual([2, 3]);
+    expect(scrollToIndex.mock.calls).toEqual([[2]]);
+  });
+
+  test("measures a whole typed word from where typing began", () => {
+    let visible = 3;
+    const chat = ["하이", "ㅎㅎ", "ㅋㅋ", "하이"].map((t) => plain(t, "나"));
+    const { result } = renderHook(() =>
+      useSearchNavigation({
+        messages: chat,
+        scrollToIndex: (index) => {
+          visible = index;
+        },
+        getVisibleIndex: () => visible,
+      })
+    );
+
+    act(() => result.current.setSearchQuery("ㅎ"));
+    expect(visible).toBe(1);
+    act(() => result.current.setSearchQuery("하이"));
+    expect(visible).toBe(3);
+
+    act(() => result.current.handlePrev());
+    expect(visible).toBe(0);
+    act(() => result.current.setSearchQuery("하이"));
+    expect(visible).toBe(0);
+    act(() => result.current.setSearchQuery("하"));
+    expect(visible).toBe(0);
   });
 });

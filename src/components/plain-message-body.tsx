@@ -17,7 +17,7 @@ export function PlainMessageBody({
   const segments = splitByUrls(text);
 
   return (
-    <span class="whitespace-pre-wrap break-all">
+    <span class="whitespace-pre-wrap [overflow-wrap:anywhere]">
       {segments.map((seg, i) =>
         seg.kind === "url" ? (
           <a

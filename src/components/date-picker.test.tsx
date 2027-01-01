@@ -14,6 +14,11 @@ function makeProps(overrides: Partial<Parameters<typeof DatePicker>[0]> = {}) {
   };
 }
 
+function expectMonth(year: number, month: number) {
+  expect(screen.getByLabelText("연도")).toHaveValue(String(year));
+  expect(screen.getByText(`${month}월`)).toBeInTheDocument();
+}
+
 describe("DatePicker", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -21,7 +26,7 @@ describe("DatePicker", () => {
 
   test("opens at the month derived from initialDate", () => {
     render(<DatePicker {...makeProps({ initialDate: "2024-03-15" })} />);
-    expect(screen.getByRole("heading")).toHaveTextContent("2024년 3월");
+    expectMonth(2024, 3);
   });
 
   test("falls back to the latest date in dateIndex when initialDate is null", () => {
@@ -37,14 +42,14 @@ describe("DatePicker", () => {
         })}
       />
     );
-    expect(screen.getByRole("heading")).toHaveTextContent("2024년 3월");
+    expectMonth(2024, 3);
   });
 
   test("falls back to the current month when there is no data", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-04-25T12:00:00"));
     render(<DatePicker {...makeProps()} />);
-    expect(screen.getByRole("heading")).toHaveTextContent("2026년 4월");
+    expectMonth(2026, 4);
   });
 
   test("clicking a day with messages calls onPick with that day's index", () => {
@@ -97,19 +102,19 @@ describe("DatePicker", () => {
   test("next-month button advances the displayed month", () => {
     render(<DatePicker {...makeProps({ initialDate: "2024-03-15" })} />);
     fireEvent.click(screen.getByRole("button", { name: "다음 달" }));
-    expect(screen.getByRole("heading")).toHaveTextContent("2024년 4월");
+    expectMonth(2024, 4);
   });
 
   test("prev-month button rewinds across the year boundary", () => {
     render(<DatePicker {...makeProps({ initialDate: "2024-01-15" })} />);
     fireEvent.click(screen.getByRole("button", { name: "이전 달" }));
-    expect(screen.getByRole("heading")).toHaveTextContent("2023년 12월");
+    expectMonth(2023, 12);
   });
 
   test("next-month button rolls over from December to January", () => {
     render(<DatePicker {...makeProps({ initialDate: "2024-12-15" })} />);
     fireEvent.click(screen.getByRole("button", { name: "다음 달" }));
-    expect(screen.getByRole("heading")).toHaveTextContent("2025년 1월");
+    expectMonth(2025, 1);
   });
 
   test("맨 처음 / 맨 끝 invoke onPick with the supplied indexes", () => {
@@ -146,5 +151,44 @@ describe("DatePicker", () => {
     );
     fireEvent.click(screen.getByRole("heading"));
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test("the year menu covers the chat's years and keeps the month", () => {
+    render(
+      <DatePicker
+        {...makeProps({
+          dateIndex: new Map([
+            ["2020-01-03", 0],
+            ["2023-05-10", 4],
+          ]),
+          initialDate: "2023-05-10",
+        })}
+      />
+    );
+    const years = screen.getByLabelText("연도");
+    expect([...years.children].map((option) => option.textContent)).toEqual([
+      "2020년",
+      "2021년",
+      "2022년",
+      "2023년",
+    ]);
+
+    fireEvent.change(years, { target: { value: "2020" } });
+    expectMonth(2020, 5);
+  });
+
+  test("the year menu ignores messages without a date", () => {
+    render(
+      <DatePicker
+        {...makeProps({
+          dateIndex: new Map([
+            ["", 0],
+            ["2023-05-10", 1],
+          ]),
+          initialDate: "2023-05-10",
+        })}
+      />
+    );
+    expectMonth(2023, 5);
   });
 });

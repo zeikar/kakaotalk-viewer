@@ -60,10 +60,14 @@ export function SearchBar({
           placeholder="메시지 검색"
           onInput={(e) => onQueryChange((e.target as HTMLInputElement).value)}
           onKeyDown={(e) => {
+            // This Enter only finishes the Hangul syllable being typed.
+            if (e.isComposing) return;
             if (e.key === "Enter") {
               e.preventDefault();
-              if (e.shiftKey) onPrev();
-              else onNext();
+              // Search starts from where the reader is, usually the latest
+              // messages, so Enter goes back in time.
+              if (e.shiftKey) onNext();
+              else onPrev();
             } else if (e.key === "Escape") {
               e.preventDefault();
               onClose();

@@ -20,9 +20,9 @@ export function NotificationRow({
   const parts = splitByQuery(text, searchQuery);
 
   return (
-    <div class="flex justify-center py-4">
+    <div class="flex justify-center px-4 py-4">
       <div
-        class={`bg-kakao-timestamp text-white text-sm rounded-full px-3 py-1.5 ${currentRing}`}
+        class={`bg-kakao-timestamp text-white text-sm whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-3 py-1.5 ${currentRing}`}
       >
         {onSelectUser ? (
           <SelectableUserText

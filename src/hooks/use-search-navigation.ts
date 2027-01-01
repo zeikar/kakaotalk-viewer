@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { findMatches } from "../lib/search";
 import type { Message } from "../types";
 
 interface Options {
   messages: Message[];
   scrollToIndex: (index: number) => void;
+  // Where the reader is, so a new search starts there, not at the oldest match.
+  getVisibleIndex: () => number;
 }
 
 export function findNearestMatchPosition(
@@ -25,23 +27,52 @@ export function findNearestMatchPosition(
   return nearestPosition;
 }
 
-export function useSearchNavigation({ messages, scrollToIndex }: Options) {
+export function useSearchNavigation({
+  messages,
+  scrollToIndex,
+  getVisibleIndex,
+}: Options) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setQuery] = useState("");
   const [userFilter, setUserFilter] = useState<string | null>(null);
-  const [currentMatchIdx, setCurrentMatchIdx] = useState(0);
-  const pendingUserFilterMatchIdxRef = useRef<number | null>(null);
+  const [anchorIndex, setAnchorIndex] = useState(0);
+  // null until prev/next is used: the match nearest to the anchor.
+  const [steppedMatchIdx, setSteppedMatchIdx] = useState<number | null>(null);
 
   const matches = useMemo(
     () => findMatches(messages, searchQuery, userFilter),
     [messages, searchQuery, userFilter]
   );
 
+  const currentMatchIdx = useMemo(
+    () => steppedMatchIdx ?? findNearestMatchPosition(matches, anchorIndex),
+    [steppedMatchIdx, matches, anchorIndex]
+  );
+
+  const startFrom = useCallback((messageIndex: number) => {
+    setAnchorIndex(messageIndex);
+    setSteppedMatchIdx(null);
+  }, []);
+
+  const setSearchQuery = useCallback(
+    (query: string) => {
+      // Finishing a Hangul syllable reports the same text once more.
+      if (query === searchQuery) return;
+      setQuery(query);
+
+      // Each keystroke scrolls to a match, so the rest of the word keeps
+      // measuring from where the reader was when typing began.
+      const isNewSearch = searchQuery === "" && userFilter === null;
+      if (isNewSearch || steppedMatchIdx !== null) startFrom(getVisibleIndex());
+    },
+    [searchQuery, userFilter, steppedMatchIdx, startFrom, getVisibleIndex]
+  );
+
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
-    setSearchQuery("");
+    setQuery("");
     setUserFilter(null);
-    setCurrentMatchIdx(0);
+    setSteppedMatchIdx(null);
   }, []);
 
   const openSearch = useCallback(() => {
@@ -54,42 +85,34 @@ export function useSearchNavigation({ messages, scrollToIndex }: Options) {
 
   const clearUserFilter = useCallback(() => {
     setUserFilter(null);
-  }, []);
+    startFrom(getVisibleIndex());
+  }, [startFrom, getVisibleIndex]);
 
-  const handleNext = useCallback(() => {
-    setCurrentMatchIdx((i) => (matches.length === 0 ? 0 : (i + 1) % matches.length));
-  }, [matches.length]);
-
-  const handlePrev = useCallback(() => {
-    setCurrentMatchIdx((i) =>
-      matches.length === 0 ? 0 : (i - 1 + matches.length) % matches.length
-    );
-  }, [matches.length]);
-
-  const selectUser = useCallback((username: string) => {
-    pendingUserFilterMatchIdxRef.current = null;
-    setUserFilter(username);
-    setSearchOpen(true);
-    setCurrentMatchIdx(0);
-  }, []);
+  const step = useCallback(
+    (delta: 1 | -1) => {
+      if (matches.length === 0) return;
+      setSteppedMatchIdx(
+        (currentMatchIdx + delta + matches.length) % matches.length
+      );
+    },
+    [matches.length, currentMatchIdx]
+  );
+  const handleNext = useCallback(() => step(1), [step]);
+  const handlePrev = useCallback(() => step(-1), [step]);
 
   const selectUserFromMessage = useCallback(
     (username: string, messageIndex: number) => {
-      const nextMatches = findMatches(messages, searchQuery, username);
-      const nextMatchIdx = findNearestMatchPosition(nextMatches, messageIndex);
-      pendingUserFilterMatchIdxRef.current = nextMatchIdx;
       setUserFilter(username);
       setSearchOpen(true);
-      setCurrentMatchIdx(nextMatchIdx);
+      startFrom(messageIndex);
     },
-    [messages, searchQuery]
+    [startFrom]
   );
 
-  useEffect(() => {
-    const pendingMatchIdx = pendingUserFilterMatchIdxRef.current;
-    pendingUserFilterMatchIdxRef.current = null;
-    setCurrentMatchIdx(pendingMatchIdx ?? 0);
-  }, [searchQuery, userFilter]);
+  const selectUser = useCallback(
+    (username: string) => selectUserFromMessage(username, getVisibleIndex()),
+    [selectUserFromMessage, getVisibleIndex]
+  );
 
   useEffect(() => {
     const target = matches[currentMatchIdx];

@@ -58,6 +58,14 @@ export function DatePicker({
   );
 
   const { year, month } = view;
+  const years = useMemo(() => {
+    const inChat = new Set(
+      [...dateIndex.keys()].flatMap((key) => parseIsoDate(key)?.year ?? [])
+    );
+    const from = Math.min(year, ...inChat);
+    const to = Math.max(year, ...inChat);
+    return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  }, [dateIndex, year]);
   const firstDayOfWeek = useMemo(
     () => new Date(year, month - 1, 1).getDay(),
     [year, month]
@@ -120,8 +128,25 @@ export function DatePicker({
             >
               <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
             </button>
-            <h2 class="font-bold text-base">
-              {year}년 {month}월
+            <h2 class="flex items-center gap-1 font-bold text-base">
+              <select
+                aria-label="연도"
+                value={String(year)}
+                onChange={(e) =>
+                  setView({
+                    year: Number((e.target as HTMLSelectElement).value),
+                    month,
+                  })
+                }
+                class="bg-transparent cursor-pointer"
+              >
+                {years.map((y) => (
+                  <option key={y} value={String(y)}>
+                    {y}년
+                  </option>
+                ))}
+              </select>
+              <span class="whitespace-nowrap">{month}월</span>
             </h2>
             <button
               type="button"
@@ -139,7 +164,7 @@ export function DatePicker({
                 if (oldestIndex !== null) onPick(oldestIndex);
               }}
               disabled={oldestDisabled}
-              class="text-sm rounded-full border border-black/30 px-3 py-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+              class="text-sm whitespace-nowrap rounded-full border border-black/30 px-2.5 py-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
             >
               맨 처음
             </button>
@@ -149,7 +174,7 @@ export function DatePicker({
                 if (recentIndex !== null) onPick(recentIndex);
               }}
               disabled={recentDisabled}
-              class="text-sm rounded-full border border-black/30 px-3 py-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+              class="text-sm whitespace-nowrap rounded-full border border-black/30 px-2.5 py-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
             >
               맨 끝
             </button>

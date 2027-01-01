@@ -57,23 +57,23 @@ describe("SearchBar", () => {
     expect(props.onQueryChange).toHaveBeenCalledWith("안녕");
   });
 
-  test("Enter triggers onNext", () => {
+  test("Enter goes back to the previous match", () => {
     const props = makeProps({ matchCount: 1 });
     render(<SearchBar {...props} />);
     fireEvent.keyDown(screen.getByPlaceholderText("메시지 검색"), { key: "Enter" });
-    expect(props.onNext).toHaveBeenCalledTimes(1);
-    expect(props.onPrev).not.toHaveBeenCalled();
+    expect(props.onPrev).toHaveBeenCalledTimes(1);
+    expect(props.onNext).not.toHaveBeenCalled();
   });
 
-  test("Shift+Enter triggers onPrev", () => {
+  test("Shift+Enter goes to the next match", () => {
     const props = makeProps({ matchCount: 1 });
     render(<SearchBar {...props} />);
     fireEvent.keyDown(screen.getByPlaceholderText("메시지 검색"), {
       key: "Enter",
       shiftKey: true,
     });
-    expect(props.onPrev).toHaveBeenCalledTimes(1);
-    expect(props.onNext).not.toHaveBeenCalled();
+    expect(props.onNext).toHaveBeenCalledTimes(1);
+    expect(props.onPrev).not.toHaveBeenCalled();
   });
 
   test("Escape triggers onClose", () => {
@@ -90,5 +90,15 @@ describe("SearchBar", () => {
     expect(screen.getByText("수아")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "사용자 필터 해제" }));
     expect(props.onClearUserFilter).toHaveBeenCalledTimes(1);
+  });
+
+  test("ignores the Enter that finishes a Hangul syllable", () => {
+    const props = makeProps({ matchCount: 1 });
+    render(<SearchBar {...props} />);
+    fireEvent.keyDown(screen.getByPlaceholderText("메시지 검색"), {
+      key: "Enter",
+      isComposing: true,
+    });
+    expect(props.onPrev).not.toHaveBeenCalled();
   });
 });
