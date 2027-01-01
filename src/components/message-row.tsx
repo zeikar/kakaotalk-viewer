@@ -57,7 +57,7 @@ export function MessageRow({
   // line up vertically; only the first bubble in a group actually draws the tail.
   const bubbleGutter = isMine ? "mr-2.5" : "ml-2.5";
   const tail = isFirst ? (isMine ? "bubble-tail-right" : "bubble-tail-left") : "";
-  const currentRing = isCurrentMatch ? "ring-2 ring-blue-500" : "";
+  const highlight = isCurrentMatch ? "bubble-current" : "shadow-sm";
   const rowPadBottom = isLast ? "pb-2.5" : "pb-1.5";
 
   return (
@@ -89,7 +89,7 @@ export function MessageRow({
 
         <div class="relative flex items-end min-w-0 w-fit">
           <div
-            class={`${bubbleColor} ${tail} ${bubbleGutter} ${currentRing} rounded-2xl px-3.5 py-2.5 text-base shadow-sm`}
+            class={`${bubbleColor} ${tail} ${bubbleGutter} ${highlight} rounded-2xl px-3.5 py-2.5 text-base`}
           >
             {message.kind === "plain" ? (
               <PlainMessageBody

@@ -92,11 +92,11 @@ describe("MessageRow", () => {
     expect(container.querySelector(".pb-1\\.5")).not.toBeNull();
   });
 
-  test("applies the blue ring on the bubble when isCurrentMatch is true", () => {
+  test("outlines the bubble when isCurrentMatch is true", () => {
     const { container } = render(
       <MessageRow {...baseProps} isCurrentMatch={true} message={plain()} />
     );
-    expect(container.querySelector(".ring-blue-500")).not.toBeNull();
+    expect(container.querySelector(".bubble-current")).not.toBeNull();
   });
 
   test("falls back to '알 수 없음' when username is blank", () => {

@@ -11,55 +11,43 @@ body,
 
 @layer components {
   /*
-   * Kakao-style speech bubble tail: a colored corner plus a chat-bg cutout.
+   * Kakao-style speech bubble tail, cut to shape rather than covered with the
+   * background color so that the search highlight can follow its outline.
    */
-  .bubble-tail-left {
-    position: relative;
-    border-top-left-radius: 6px;
-  }
-  .bubble-tail-left::before {
-    content: "";
-    position: absolute;
-    top: 1px;
-    left: -6px;
-    width: 12px;
-    height: 12px;
-    background-color: inherit;
-    border-top-right-radius: 12px;
-  }
-  .bubble-tail-left::after {
-    content: "";
-    position: absolute;
-    top: 1px;
-    left: -12px;
-    width: 12px;
-    height: 12px;
-    background-color: #abc1d1;
-    border-top-right-radius: 12px;
-  }
-
+  .bubble-tail-left,
   .bubble-tail-right {
     position: relative;
+  }
+  .bubble-tail-left {
+    border-top-left-radius: 6px;
+  }
+  .bubble-tail-right {
     border-top-right-radius: 6px;
   }
+  .bubble-tail-left::before,
   .bubble-tail-right::before {
     content: "";
     position: absolute;
     top: 1px;
-    right: -6px;
     width: 12px;
     height: 12px;
     background-color: inherit;
-    border-top-left-radius: 12px;
+    clip-path: path("M0 0A12 12 0 0 1 12 12H6A12 12 0 0 0 0 1.6Z");
   }
-  .bubble-tail-right::after {
-    content: "";
-    position: absolute;
-    top: 1px;
-    right: -12px;
-    width: 12px;
-    height: 12px;
-    background-color: #abc1d1;
-    border-top-left-radius: 12px;
+  .bubble-tail-left::before {
+    left: -6px;
+  }
+  .bubble-tail-right::before {
+    right: -6px;
+    transform: scaleX(-1);
+  }
+
+  /*
+   * An outline of bubble and tail together, which a ring can't draw. Whole
+   * pixels, as Safari rounds these offsets down.
+   */
+  .bubble-current {
+    filter: drop-shadow(2px 0 #3b82f6) drop-shadow(-2px 0 #3b82f6)
+      drop-shadow(0 2px #3b82f6) drop-shadow(0 -2px #3b82f6);
   }
 }
