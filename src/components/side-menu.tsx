@@ -103,7 +103,19 @@ export function SideMenu({ open, onClose, users, owner, onSelectUser }: Props) {
           </section>
         )}
 
-        <div class="mt-auto flex justify-center p-3">
+        <div class="mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 p-3 text-sm text-slate-700">
+          <span>
+            Made by{" "}
+            {/* A new tab, since leaving this one drops the open chat. */}
+            <a
+              href="https://zeikar.dev/"
+              target="_blank"
+              rel="noopener"
+              class="font-medium underline"
+            >
+              Singular Gadget Lab
+            </a>
+          </span>
           <a
             href="https://github.com/zeikar/kakaotalk-viewer"
             target="_blank"

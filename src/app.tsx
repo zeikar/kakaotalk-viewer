@@ -241,6 +241,10 @@ export function App() {
 
   const handleFile = useCallback(
     async (file: File) => {
+      // GA's automatic outbound-click event would send the links inside a chat,
+      // so analytics stays off from here until the page is reloaded.
+      window["ga-disable-G-TL9N5ZKRN2"] = true;
+
       closeSearch();
 
       // On re-upload, reset to tutorial baseline so previous load's messages

@@ -23,6 +23,10 @@
 
 [src/types.ts](src/types.ts)의 `Message` 유니온 3종: `plain`, `notification`, `select`. 파서(`src/parser/`)와 렌더러(`src/components/`) 양쪽에서 모든 kind 를 다뤄야 함.
 
+## Analytics stops when a chat is opened
+
+GA4([index.html](index.html))는 `zeikar.dev` 에서만 로드되고, 파일을 고르는 순간 [src/app.tsx](src/app.tsx)의 `handleFile` 이 `ga-disable-<측정 ID>` 플래그로 끔. GA 의 자동 이탈 클릭 이벤트가 대화 속 링크 주소를 전송하기 때문. README 에도 그렇게 약속하므로 파일을 연 뒤에 보내는 이벤트는 추가하지 말 것. 측정 ID 는 `index.html`, `app.tsx`, `vite-env.d.ts` 세 곳에서 같아야 함.
+
 ## Deployment
 
 `master` 푸시 시 `.github/workflows/deploy.yml` 가 `gh-pages` 브랜치로 자동 배포. Vite `base` 는 `/kakaotalk-viewer/`.

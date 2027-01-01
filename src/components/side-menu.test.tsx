@@ -33,6 +33,20 @@ describe("SideMenu", () => {
     expect(panel).toHaveClass("translate-x-full");
   });
 
+  test("links back to the hub", () => {
+    render(
+      <SideMenu
+        open={true}
+        onClose={() => {}}
+        users={[]}
+        onSelectUser={() => {}}
+      />
+    );
+    expect(
+      screen.getByRole("link", { name: "Singular Gadget Lab" })
+    ).toHaveAttribute("href", "https://zeikar.dev/");
+  });
+
   test("fires onClose when the close button is clicked", () => {
     const onClose = vi.fn();
     render(

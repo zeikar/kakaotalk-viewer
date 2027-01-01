@@ -26,6 +26,8 @@ KakaoTalk Viewer is an open-source KakaoTalk chat export viewer. Open your expor
 
 Your chat file is not uploaded to a server. KakaoTalk Viewer reads and renders the selected file in your local browser, so the chat contents are not sent to an external server.
 
+The published site counts visits with Google Analytics, which turns off the moment you pick a chat file and stays off until the page is reloaded.
+
 ## How to Use
 
 1. Open [KakaoTalk Viewer](https://zeikar.dev/kakaotalk-viewer).
