@@ -6,6 +6,7 @@ import { MessageList } from "./components/message-list";
 import { Reply } from "./components/reply";
 import { SearchBar } from "./components/search-bar";
 import { SideMenu } from "./components/side-menu";
+import { useFileDrop } from "./hooks/use-file-drop";
 import { useSearchNavigation } from "./hooks/use-search-navigation";
 import { buildDateIndex } from "./lib/date-index";
 import { pickVisibleDateIndex } from "./lib/visible-date";
@@ -23,7 +24,8 @@ export function App() {
   const [chat, setChat] = useState<Chat>(() => createTutorialChat());
   const [owner, setOwner] = useState<string | null>(null);
   const [pendingChat, setPendingChat] = useState<Chat | null>(null);
-  const [hasUploaded, setHasUploaded] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const hasUploaded = fileName !== null;
   const [menuOpen, setMenuOpen] = useState(false);
   // Bumped on each chat replacement to remount the Virtuoso list and start
   // scroll position at the latest message.
@@ -34,6 +36,7 @@ export function App() {
   >(null);
   const virtuosoRef = useRef<VirtuosoHandle>(null);
   const visibleStartRef = useRef(0);
+  const loadIdRef = useRef(0);
   const scrollPillTimerRef = useRef<number | null>(null);
   const [scrollingDate, setScrollingDate] = useState<string | null>(null);
   const [scrollProgress, setScrollProgress] = useState(1);
@@ -166,13 +169,19 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // Escape here only cancels the Hangul syllable being typed.
+      if (e.isComposing) return;
       if ((e.metaKey || e.ctrlKey) && e.key === "f") {
         e.preventDefault();
+        setMenuOpen(false);
         openSearch();
       } else if (e.key === "Escape") {
         if (datePickerOpen) {
           e.preventDefault();
           closeDatePicker();
+        } else if (menuOpen) {
+          e.preventDefault();
+          setMenuOpen(false);
         } else if (searchOpen) {
           e.preventDefault();
           closeSearch();
@@ -181,7 +190,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen, datePickerOpen, openSearch, closeSearch, closeDatePicker]);
+  }, [searchOpen, datePickerOpen, menuOpen, openSearch, closeSearch, closeDatePicker]);
 
   const handleSelectUser = useCallback(
     (username: string) => {
@@ -232,13 +241,14 @@ export function App() {
   }, []);
 
   const handleReset = useCallback(() => {
+    loadIdRef.current++;
     closeSearch();
     closeDatePicker();
     setMenuOpen(false);
     setChat(createTutorialChat());
     setOwner(null);
     setPendingChat(null);
-    setHasUploaded(false);
+    setFileName(null);
     setChatKey((k) => k + 1);
   }, [closeSearch, closeDatePicker]);
 
@@ -248,22 +258,33 @@ export function App() {
       // so analytics stays off from here until the page is reloaded.
       window["ga-disable-G-TL9N5ZKRN2"] = true;
 
-      closeSearch();
+      const loadId = ++loadIdRef.current;
 
-      // On re-upload, reset to tutorial baseline so previous load's messages
-      // don't pile up. On the very first upload from pristine tutorial, skip
-      // the reset and just append — avoids a Virtuoso remount flicker.
-      if (hasUploaded) {
-        setChat(createTutorialChat());
-        setOwner(null);
-        setPendingChat(null);
-        setChatKey((k) => k + 1);
+      const startOver = () => {
+        closeSearch();
+        closeDatePicker();
+        setMenuOpen(false);
+        // On re-upload, reset to tutorial baseline so previous load's messages
+        // don't pile up. On the very first upload from pristine tutorial, skip
+        // the reset and just append — avoids a Virtuoso remount flicker.
+        if (hasUploaded) {
+          setChat(createTutorialChat());
+          setOwner(null);
+          setPendingChat(null);
+          setChatKey((k) => k + 1);
+        }
+        setFileName(file.name);
+      };
+
+      // Any kind of file can be dropped, so an open chat stays until the new
+      // file turns out to be readable.
+      const chatOpen = owner !== null;
+      if (!chatOpen) {
+        startOver();
+        appendSystemMessage(
+          `${file.name} 파일을 읽는 중입니다... 잠시만 기다려 주세요`
+        );
       }
-      setHasUploaded(true);
-
-      appendSystemMessage(
-        `${file.name} 파일을 읽는 중입니다... 잠시만 기다려 주세요`
-      );
 
       let parsed: Chat | null = null;
       try {
@@ -273,17 +294,31 @@ export function App() {
         console.error(err);
       }
 
+      // Another file was opened, or this one abandoned, in the meantime.
+      if (loadId !== loadIdRef.current) return;
+
       if (!parsed || parsed.users.length === 0) {
-        appendSystemMessage("파일 읽기 실패: 지원하지 않는 파일 형식입니다.");
+        const error = "파일 읽기 실패: 지원하지 않는 파일 형식입니다.";
+        if (chatOpen) window.alert(error);
+        else appendSystemMessage(error);
         return;
       }
 
+      if (chatOpen) startOver();
       appendSystemMessage("자신으로 설정할 사용자 이름을 선택해주세요.");
       appendSelectMessage(parsed.users);
       setPendingChat(parsed);
     },
-    [appendSystemMessage, appendSelectMessage, closeSearch, hasUploaded]
+    [
+      appendSystemMessage,
+      appendSelectMessage,
+      closeSearch,
+      closeDatePicker,
+      hasUploaded,
+      owner,
+    ]
   );
+  const draggingFile = useFileDrop(handleFile);
 
   const handleSelectOwner = useCallback(
     (username: string) => {
@@ -296,9 +331,9 @@ export function App() {
   );
 
   return (
-    <div class="h-screen flex justify-center bg-slate-700">
+    <div class="h-dvh flex justify-center bg-slate-700">
       <div
-        class="relative flex flex-col w-full h-screen bg-kakao-bg shadow-xl overflow-hidden"
+        class="relative flex flex-col w-full h-full bg-kakao-bg shadow-xl overflow-hidden"
         style={{ maxWidth: `${chatWidth}px` }}
       >
         <div
@@ -359,7 +394,7 @@ export function App() {
           />
           {scrollingDate && (
             <div
-              class="pointer-events-none absolute right-4 z-10 bg-kakao-timestamp/80 text-white text-xs rounded-full px-2.5 py-1 shadow"
+              class="pointer-events-none absolute right-4 z-10 bg-kakao-timestamp text-white text-xs rounded-full px-2.5 py-1 shadow"
               style={{
                 top: `${scrollProgress * 100}%`,
                 transform: `translateY(-${scrollProgress * 100}%)`,
@@ -369,13 +404,14 @@ export function App() {
             </div>
           )}
         </div>
-        <Reply onFile={handleFile} />
+        <Reply fileName={fileName} onFile={handleFile} />
         <SideMenu
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
           users={chat.users}
           owner={owner}
           onSelectUser={handleSelectUser}
+          onChangeOwner={setOwner}
         />
         {datePickerOpen && (
           <DatePicker
@@ -386,6 +422,13 @@ export function App() {
             onPick={handleDatePick}
             onClose={closeDatePicker}
           />
+        )}
+        {draggingFile && (
+          <div class="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-black/50 p-6">
+            <p class="rounded-2xl bg-white px-6 py-4 text-center font-semibold">
+              여기에 놓으면 대화 파일을 엽니다
+            </p>
+          </div>
         )}
       </div>
     </div>

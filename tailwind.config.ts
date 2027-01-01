@@ -8,7 +8,7 @@ export default {
         kakao: {
           yellow: "#FEE500",
           bg: "#abc1d1",
-          timestamp: "#92a4b2",
+          timestamp: "#5f7382",
           ink: "#2e363e",
         },
       },

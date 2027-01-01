@@ -80,7 +80,7 @@ export function MessageRow({
         {!isMine && isFirst && (
           <button
             type="button"
-            class="ml-2 mb-1 w-fit max-w-full truncate text-left text-sm opacity-80 cursor-pointer hover:underline focus:outline-none focus:underline"
+            class="ml-2 mb-1 w-fit max-w-full truncate text-left text-sm opacity-85 cursor-pointer hover:underline focus:outline-none focus:underline"
             onClick={() => onSelectUser(username)}
           >
             {displayName}
@@ -107,7 +107,7 @@ export function MessageRow({
           </div>
           {isLast && (
             <div
-              class={`absolute bottom-0 ${timePosition} text-xs opacity-70 whitespace-nowrap`}
+              class={`absolute bottom-0 ${timePosition} text-xs opacity-85 whitespace-nowrap`}
             >
               {message.time}
             </div>

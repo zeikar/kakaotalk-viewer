@@ -31,7 +31,7 @@ Android 와 iOS 는 [src/parser/mobile.ts](src/parser/mobile.ts) 하나로 파�
 
 ## Analytics stops when a chat is opened
 
-GA4([index.html](index.html))는 `zeikar.dev` 에서만 로드되고, 파일을 고르는 순간 [src/app.tsx](src/app.tsx)의 `handleFile` 이 `ga-disable-<측정 ID>` 플래그로 끔. GA 의 자동 이탈 클릭 이벤트가 대화 속 링크 주소를 전송하기 때문. README 에도 그렇게 약속하므로 파일을 연 뒤에 보내는 이벤트는 추가하지 말 것. 측정 ID 는 `index.html`, `app.tsx`, `vite-env.d.ts` 세 곳에서 같아야 함.
+GA4([index.html](index.html))는 `zeikar.dev` 에서만 로드되고, 파일을 고르거나 끌어다 놓는 순간 [src/app.tsx](src/app.tsx)의 `handleFile` 이 `ga-disable-<측정 ID>` 플래그로 끔. GA 의 자동 이탈 클릭 이벤트가 대화 속 링크 주소를 전송하기 때문. README 에도 그렇게 약속하므로 파일을 연 뒤에 보내는 이벤트는 추가하지 말 것. 측정 ID 는 `index.html`, `app.tsx`, `vite-env.d.ts` 세 곳에서 같아야 함.
 
 ## Deployment
 

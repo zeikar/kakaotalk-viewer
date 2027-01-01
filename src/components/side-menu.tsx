@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { ArrowTopRightOnSquareIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { ProfileAvatar } from "./profile-avatar";
 
@@ -8,10 +8,20 @@ interface Props {
   users: string[];
   owner?: string | null;
   onSelectUser: (username: string) => void;
+  onChangeOwner: (username: string) => void;
 }
 
-export function SideMenu({ open, onClose, users, owner, onSelectUser }: Props) {
+export function SideMenu({
+  open,
+  onClose,
+  users,
+  owner,
+  onSelectUser,
+  onChangeOwner,
+}: Props) {
   const [userQuery, setUserQuery] = useState("");
+  const panelRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const normalizedQuery = userQuery.trim().toLowerCase();
   const filteredUsers =
     normalizedQuery.length === 0
@@ -26,6 +36,21 @@ export function SideMenu({ open, onClose, users, owner, onSelectUser }: Props) {
     if (!open) setUserQuery("");
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    // The panel is still sliding in; scrolling to it would shift the whole chat.
+    closeButtonRef.current?.focus({ preventScroll: true });
+    return () => {
+      // Closing drops focus from the menu, unless it already moved elsewhere,
+      // such as to the search box.
+      const current = document.activeElement;
+      if (current === document.body || panelRef.current?.contains(current)) {
+        opener?.focus();
+      }
+    };
+  }, [open]);
+
   return (
     <>
       <div
@@ -38,6 +63,9 @@ export function SideMenu({ open, onClose, users, owner, onSelectUser }: Props) {
         aria-hidden="true"
       />
       <aside
+        ref={panelRef}
+        // Off-screen is still reachable with Tab.
+        inert={!open}
         class={`absolute top-0 right-0 z-30 h-full w-[70%] min-w-[200px] bg-white flex flex-col transition-transform duration-500 ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
@@ -45,6 +73,7 @@ export function SideMenu({ open, onClose, users, owner, onSelectUser }: Props) {
         <div class="flex justify-between items-center p-3">
           <h2 class="text-lg font-semibold">카카오톡 뷰어</h2>
           <button
+            ref={closeButtonRef}
             type="button"
             aria-label="메뉴 닫기"
             onClick={onClose}
@@ -53,6 +82,27 @@ export function SideMenu({ open, onClose, users, owner, onSelectUser }: Props) {
             <XMarkIcon className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
+
+        {owner && (
+          <label class="flex items-center gap-2 px-3 pb-3 text-sm">
+            <span class="flex-shrink-0 font-semibold text-slate-600">
+              내 이름
+            </span>
+            <select
+              value={owner}
+              onChange={(e) =>
+                onChangeOwner((e.target as HTMLSelectElement).value)
+              }
+              class="min-w-0 flex-1 cursor-pointer truncate rounded border bg-white px-2 py-1"
+            >
+              {users.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         {users.length > 0 && (
           <section class="px-3 pb-3 flex flex-col min-h-0">
